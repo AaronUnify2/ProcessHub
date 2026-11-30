@@ -129,6 +129,8 @@ code {
 }
 /* An author display rule beats the hidden attribute, so restate it. */
 .conflict-bar[hidden] { display: none; }
+/* Another tab saved the same draft (draft-guard.js): this page is out of date. */
+.guard-bar.serious { background: #FBEAE8; border-bottom-color: rgba(192, 57, 43, 0.35); color: #7A2318; }
 
 .btn {
   font: inherit;

@@ -58,6 +58,15 @@ that kind behind it too. The sign-in keeps the tool to staff; it does not hide
 the files, which Pages serves publicly — so never put anything in them that
 isn't already public.
 
+## The Content Studio
+
+`studio.html` is a second, streamlined editor for variables and FAQ answers
+on the same draft as `index.html`. Keep it that way: it changes content only
+through `Edit` and `FaqOrder`, loads and publishes only through
+`js/publishing.js`, and adds no fields to the data model. A field it cannot
+write without one belongs in Process Hub, or needs a case made to Aaron
+first.
+
 ## Publishing from the browser
 
 `js/github.js` reads the content from ProcessHub-data and publishes it

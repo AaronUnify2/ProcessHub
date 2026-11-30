@@ -202,6 +202,8 @@
     return Storage.saveDraft(draft).then(function () {
       saving = false;
       lastSaveFailed = false;
+      // Any other open page now holds an out-of-date copy (draft-guard.js).
+      if (global.DraftGuard) DraftGuard.saved();
       onSaved(dirty);
     }).catch(function (err) {
       saving = false;
@@ -978,15 +980,58 @@
     touch();
   }
 
-  function createVariable(value) {
+  /**
+   * A new variable, unverified. fields (optional) fills in the rest at once —
+   * question, type, ownerId, note, definition, internal, source — and
+   * fields.name, if given, is what the id is made from instead of the value
+   * ("var_money_pre_lodgement_meeting_fee" rather than "var_300"). Only the
+   * fields a variable already has are taken: nothing new reaches the data.
+   */
+  function createVariable(value, fields) {
+    fields = fields || {};
     var file = Data.state.variables;
-    var id = Data.makeId('var_', value, takenIds(file.variables));
-    file.variables.push({
-      id: id, question: '', value: value, type: 'text', ownerId: '', note: '',
-      internal: false, status: 'pending', lastVerified: '', verifiedBy: ''
-    });
+    var type = fields.type || 'text';
+    var id = fields.name
+      ? Data.makeId('var_' + type + '_', fields.name, takenIds(file.variables))
+      : Data.makeId('var_', value, takenIds(file.variables));
+    var v = {
+      id: id, question: fields.question || '', value: value, type: type,
+      ownerId: fields.ownerId || '', note: fields.note || '',
+      internal: fields.internal === true, status: 'pending', lastVerified: '', verifiedBy: ''
+    };
+    if (fields.definition) v.definition = fields.definition;
+    var s = fields.source;
+    if (s && (s.title || s.url)) {
+      v.source = { title: s.title || '', url: s.url || '', excerpt: s.excerpt || '', checked: s.checked || '' };
+    }
+    file.variables.push(v);
     touch();
     return id;
+  }
+
+  /**
+   * Put back a variable or FAQ question that was just deleted, where it was.
+   * kind 'variable' | 'faq'; refs (FAQ only) are the steps, processes and
+   * fact sheets that pointed at it, as [{ owner, key }], to point again.
+   */
+  function restore(kind, item, index, refs) {
+    var list = kind === 'variable' ? Data.state.variables.variables : Data.state.library.faqs;
+    if (list.some(function (x) { return x.id === item.id; })) return;
+    list.splice(Math.min(index, list.length), 0, item);
+    (refs || []).forEach(function (r) {
+      r.owner[r.key] = r.owner[r.key] || [];
+      if (r.owner[r.key].indexOf(item.id) === -1) r.owner[r.key].push(item.id);
+    });
+    touch();
+  }
+
+  /** What deleteFaq would detach: every list that names this question. */
+  function faqRefs(id) {
+    var owners = [];
+    Data.state.processes.processes.forEach(function (p) { owners = owners.concat([p], p.steps); });
+    owners = owners.concat(Data.state.library.factSheets);
+    return owners.filter(function (o) { return o.faqRefs && o.faqRefs.indexOf(id) !== -1; })
+      .map(function (o) { return { owner: o, key: 'faqRefs' }; });
   }
 
   /**
@@ -1108,6 +1153,8 @@
     setAlsoAsked: setAlsoAsked,
     createVariable: createVariable,
     deleteVariable: deleteVariable,
+    restore: restore,
+    faqRefs: faqRefs,
     createTaxonomy: createTaxonomy,
     deleteTaxonomy: deleteTaxonomy,
     moveTaxonomy: moveTaxonomy,

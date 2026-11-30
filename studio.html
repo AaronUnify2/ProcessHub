@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Content Studio · Process Hub</title>
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/gate.css">
+<link rel="stylesheet" href="css/studio.css">
+</head>
+<body class="studio">
+
+<!--
+  The Content Studio: variables and FAQ answers, streamlined. The same draft,
+  the same content and the same Publish to GitHub as Process Hub (index.html);
+  see the README, "The Content Studio".
+-->
+
+<header class="app-header studio-header">
+  <a class="app-brand" href="#/faqs">Content&nbsp;Studio</a>
+  <nav class="studio-tabs" role="tablist" aria-label="Section">
+    <a href="#/faqs" data-section="faq" role="tab">FAQ</a>
+    <a href="#/variables" data-section="variables" role="tab">Variables</a>
+  </nav>
+  <span class="pill-status loading" id="statusPill">Loading…</span>
+  <a class="btn" href="index.html" title="Back to the full Process Hub">↩&nbsp;<span class="btn-text">Process Hub</span></a>
+  <button class="btn quiet-link connect-btn" id="connectBtn" title="Your GitHub token on this computer · sign out">GitHub…</button>
+  <button class="btn primary" id="publishBtn" title="Send your changes to GitHub: the content, then the public FAQ page">⤒&nbsp;<span class="btn-text">Publish</span></button>
+</header>
+
+<div class="conflict-bar" id="conflictBar" hidden></div>
+
+<div class="studio-body">
+  <aside class="studio-list" id="listPane" aria-label="List"></aside>
+  <main class="studio-work" id="workPane"></main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<!-- Finding or making a variable from the answer editor (studio-picker.js) -->
+<div class="modal" id="valueModal" hidden>
+  <div class="modal-box wide value-box" role="dialog" aria-labelledby="vmTitle">
+    <div class="vm-head">
+      <div>
+        <h3 id="vmTitle">Insert a value</h3>
+        <p class="modal-sub" id="vmSub"></p>
+      </div>
+      <button class="btn small" id="vmClose" aria-label="Close">✕</button>
+    </div>
+    <div id="vmBody"></div>
+  </div>
+</div>
+
+<!-- Link builder, with the option to point at a URL variable -->
+<div class="modal" id="linkModal" hidden>
+  <div class="modal-box">
+    <h3 id="lmTitle">Insert link</h3>
+    <div class="fm-field">
+      <label for="lmText">Link text</label>
+      <input type="text" id="lmText" placeholder="Text to show">
+    </div>
+    <div class="fm-field">
+      <label>Address</label>
+      <div class="lm-choice">
+        <label><input type="radio" name="lmMode" value="url" checked> Type a URL</label>
+        <label><input type="radio" name="lmMode" value="var"> Use a URL variable</label>
+        <label><input type="radio" name="lmMode" value="email"> Email</label>
+      </div>
+      <input type="text" id="lmUrl" placeholder="https://…">
+      <select id="lmVar"></select>
+    </div>
+    <div id="lmEmail" hidden>
+      <div class="fm-field">
+        <label for="lmEmailVar">Send to</label>
+        <select id="lmEmailVar"></select>
+      </div>
+      <div class="fm-field">
+        <label for="lmSubject">Subject</label>
+        <input type="text" id="lmSubject" placeholder="For example: Bond refund request">
+      </div>
+      <div class="fm-field">
+        <label for="lmBody">Message</label>
+        <textarea id="lmBody" rows="6" placeholder="Hello,&#10;&#10;I would like a refund of my bond.&#10;Application number: [your application number]"></textarea>
+      </div>
+      <p class="lm-hint" id="lmEmailHint"></p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="lmCancel">Cancel</button>
+      <button class="btn primary" id="lmInsert">Insert link</button>
+    </div>
+  </div>
+</div>
+
+<!-- Connecting to GitHub: the token stays in this browser only -->
+<div class="modal" id="ghConnectModal" hidden>
+  <div class="modal-box">
+    <h3>GitHub connection</h3>
+    <p class="modal-sub">Process Hub reads and publishes with a fine-grained personal access
+      token. It is kept in this browser on this computer only — never in the draft, an export
+      or a repository — and is only ever sent to GitHub. Signing out removes it and the local
+      copy of the content.</p>
+    <div class="gh-saved" id="ghSaved" hidden>
+      <span>A token is saved on this computer.</span>
+      <button class="btn small" id="ghTest">Test it</button>
+      <button class="btn small danger" id="ghForget">Sign out of this computer</button>
+    </div>
+    <div class="fm-field">
+      <label for="ghToken">Paste a new token</label>
+      <input type="password" id="ghToken" autocomplete="off" spellcheck="false"
+             placeholder="github_pat_…">
+    </div>
+    <p class="gh-result" id="ghResult" role="status"></p>
+    <details class="gh-help">
+      <summary>Making a token</summary>
+      <ol>
+        <li>On GitHub: <a href="https://github.com/settings/personal-access-tokens/new"
+          target="_blank" rel="noopener">Settings → Developer settings → Fine-grained tokens →
+          Generate new token</a>.</li>
+        <li>Repository access: <strong>Only select repositories → ProcessHub-data and ProcessHub</strong>.</li>
+        <li>Permissions: <strong>Contents → Read and write</strong>. Nothing else.</li>
+        <li>An expiry of 90 days is sensible. When it runs out, make a new one and paste it here.</li>
+      </ol>
+    </details>
+    <div class="modal-actions">
+      <button class="btn" id="ghClose">Close</button>
+      <button class="btn primary" id="ghCheck">Check and save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Publishing -->
+<div class="modal" id="publishModal" hidden>
+  <div class="modal-box wide">
+    <h3>Publish to GitHub</h3>
+    <p class="modal-sub">The content goes to <strong id="pubWhere"></strong> (private) as one
+      commit, then the public FAQ.json to <strong id="pubSite"></strong>. Files that have not
+      changed are left alone.</p>
+    <div class="merge-body" id="pubChanges"></div>
+    <div class="fm-field">
+      <label for="pubMessage">Commit message</label>
+      <input type="text" id="pubMessage" autocomplete="off">
+    </div>
+    <p class="gh-result" id="pubStatus" role="status"></p>
+    <div class="modal-actions">
+      <button class="btn small quiet-link" id="pubConnection">GitHub connection…</button>
+      <span class="spacer"></span>
+      <button class="btn" id="pubCancel">Close</button>
+      <button class="btn primary" id="pubGo">Publish</button>
+    </div>
+  </div>
+</div>
+
+<!-- Merging a draft with published files that moved on -->
+<div class="modal" id="mergeModal" hidden>
+  <div class="modal-box wide">
+    <h3>Review and merge</h3>
+    <p class="modal-sub">Item by item: a change made on one side only is taken
+      automatically; a change made on both sides is yours to choose.</p>
+    <div class="merge-body" id="mergeBody"></div>
+    <div class="modal-actions">
+      <button class="btn" id="mergeCancel">Cancel</button>
+      <button class="btn primary" id="mergeApply">Merge</button>
+    </div>
+  </div>
+</div>
+
+
+<script src="js/github.js"></script>
+<script src="js/gate.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/draft-guard.js"></script>
+<script src="js/data.js"></script>
+<script src="js/merge.js"></script>
+<script src="js/edit.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/writing.js"></script>
+<script src="js/checks.js"></script>
+<script src="js/export.js"></script>
+<script src="js/faq.js"></script>
+<script src="js/richtext.js"></script>
+<script src="js/blueprint.js"></script>
+<script src="js/branches.js"></script>
+<script src="js/publishing.js"></script>
+<script src="js/studio-vars.js"></script>
+<script src="js/studio-picker.js"></script>
+<script src="js/studio-faq.js"></script>
+<script src="js/studio.js"></script>
+</body>
+</html>

@@ -31,6 +31,7 @@ content in those older public copies was judged acceptable to leave.
 
 ```
   index.html         the app
+  studio.html        the Content Studio: variables and FAQ answers, streamlined (below)
   FAQ.html           the public FAQ page, built from exports/FAQ.json (below)
   live.html          the live call view
   ask.html           experimental, staff only: ask a question in plain words, get the matching
@@ -38,13 +39,14 @@ content in those older public copies was judged acceptable to leave.
   map.html           experimental, staff only: the published FAQ laid out by meaning
   faq-ask.html       experimental, staff only: the public FAQ page with Ask in place of
                      its search box (js/ask-engine.js · js/ask-worker.js)
-  css/app.css · css/live.css · css/gate.css · css/meaning-map.css
-  js/                github.js · gate.js · storage.js · data.js · merge.js · edit.js
+  css/app.css · css/live.css · css/gate.css · css/meaning-map.css · css/studio.css
+  js/                github.js · gate.js · storage.js · draft-guard.js · data.js · merge.js · edit.js
                      rules.js · writing.js · checks.js · export.js · factsheet-export.js · faq.js
                      richtext.js · blueprint.js · branches.js · canvas.js
                      semantic.js · semantic-worker.js · probe.js · meaning-map.js · probe-map.js
                      spot-hint.js
-                     ui-sidebar.js · ui-detail.js · ui-probe.js · app.js · live.js
+                     ui-sidebar.js · ui-detail.js · ui-probe.js · publishing.js · app.js · live.js
+                     studio.js · studio-vars.js · studio-faq.js · studio-picker.js
   exports/
     FAQ.json         the live published FAQ content — the public FAQ page reads this
   vendor/            self-hosted copies of Transformers.js and the model for ask.html
@@ -205,6 +207,85 @@ compared with the question both as typed and with the glossary's words added
 ("chooks" → "chickens poultry livestock"), and the closer of the two counts,
 so a phrasing in everyday words still matches everyday words. When Probe lands on
 the wrong answer, add what was asked as a phrasing on the right one.
+
+## The Content Studio
+
+**https://aaronunify2.github.io/ProcessHub/studio.html** — or **✎ Studio** in
+Process Hub's header. A focused way into the same content for the two things
+done most: variables and FAQ answers. It opens the same draft, changes it
+with the same code and publishes with the same **Publish to GitHub**, so a
+change made there is a change in Process Hub, on the public FAQ page and in
+Ask. It adds no fields to the data: everything it writes, Process Hub could
+have written. It sits behind the same sign-in.
+
+It leaves out processes, fact sheets, verification, issues and the
+dashboards on purpose; they stay in Process Hub, a click away (**↩ Process
+Hub**, and *Open in Process Hub ↗* on every variable and question).
+
+**FAQ.** The list is the public page as a list — each tab, its section
+headings and questions (a dot for each status: green published, amber in
+review, blue approved, grey draft), then *Not published*. **Not approved**
+and **Not on the page** narrow it; search reads questions, answers and their
+other phrasings. A question opens with the answer editor taking the room,
+and above it only the question (click to change it), its status with
+**✓ Approve** (sets it to published; it goes live with the next Publish),
+and its department. Beside it (under it on a phone): the tab, section and
+place on the page, status, internal only, *Also asked as*, everyday
+question, where it is used and the review history. **+ New question** asks
+for the question, the tab and the department (guessed from the tab) and goes
+straight to the answer. Deleting a question offers **Undo**.
+
+**Variables in the answer.** Select the words that should be a variable
+("$450") and press **＋Var**. Variables already holding those words come
+first, each with what it is and its department, so the right one is chosen
+and a duplicate is not made (↑ ↓ and Enter work). If none is right, **Make a
+new variable** turns the box into a short form — the value filled in, the
+department taken from the question, the document from the last one used —
+and **Create and insert** puts it where the words were, without leaving the
+answer. A web-address variable chosen over other words ("our fees page")
+becomes a link on those words.
+
+**The Variables section.** The list groups values by department, in tree
+order; **Needs a source**, **Not verified**, **Not used** and **Internal**
+narrow it, and search reads the value, what it is, the document and the
+department. A web address is listed by what it is, with a short form of the
+link under it. A variable's card asks for what it needs and nothing more up
+front:
+
+| | |
+|---|---|
+| Value | the kind (money, phone, web address…) is worked out from it until one is chosen |
+| What it is | "pre-lodgement meeting fee" |
+| Question for the confirmation email | written from what it is and the value — "Is this still the pre-lodgement meeting fee: $300?" — and kept up to date when either changes; change it by hand if it reads oddly, and a hand-written question is left alone |
+| Department that confirms it | |
+| Where it comes from | the document (documents already cited come up as you type, and fill in their link), its link, where it says so, and *I looked at this document today* — ticked for you when a document is typed or pasted in fresh, left for you to tick when it is one already cited |
+| More details | kind, definition, note, internal only |
+
+*What it is* is not stored on its own: it is read back out of a question
+written the usual way ("Is this still the …: value?", "Is this still the
+correct web address for the …?", "What is the current …?"). A new variable's
+id is made from what it is (`var_money_pre_lodgement_meeting_fee`). Changes
+save as they are made; a new variable is made when **Create** is pressed,
+and a missing value, description or department is pointed out on the field.
+Without a source the button says **Create without a source** — fine for a
+draft. A variable that is used somewhere lists where and cannot be deleted;
+an unused one can, with **Undo**. Verifying stays in Process Hub.
+
+**Two pages, one draft.** Process Hub and the studio share one draft in the
+browser, and each page saves the whole of it. So each says when it is open,
+and when it saves (`js/draft-guard.js`, on a `BroadcastChannel`): a page
+that hears another tab save shows a red bar — reload before editing here,
+or your next change will overwrite theirs. The same guard covers two Process
+Hub tabs.
+
+**Phrasings and Ask.** Published answers reach Ask (`ask.html`,
+`faq-ask.html`) by themselves: Ask reads `FAQ.json` and works out
+fingerprints for any new or changed text. *Also asked as* phrasings are
+the exception — they reach Ask only when its fingerprints are refreshed
+(see *Refreshing `ask.html`*).
+
+On a phone the studio shows one pane at a time: the list, then the item,
+with a way back.
 
 ## Fact sheets
 
@@ -647,7 +728,9 @@ labelled with its side.
 
 ## Publishing
 
-**Publish to GitHub** writes `data/processes.json`, `data/library.json` and
+**Publish to GitHub** (Process Hub's Export menu, or **Publish** in the
+Content Studio — both run the same code, `js/publishing.js`) writes
+`data/processes.json`, `data/library.json` and
 `data/variables.json` to **ProcessHub-data** as one commit, then
 `exports/FAQ.json` to **this repository** as another. Files whose content has
 not changed are left alone, and a repository with nothing new gets no commit.

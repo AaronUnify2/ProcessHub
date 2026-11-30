@@ -43,6 +43,9 @@
    *                   a checklist (a list ticked off item by item)
    * opts.check        'faq' or 'factsheet' puts the writing check under the
    *                   editor, run with the writing rules for that kind
+   * opts.pickVariable (selectedText, insert) — replaces the built-in variable
+   *                   picker behind ＋Var; call insert(html) to put markup
+   *                   where the selection was
    */
   function mount(host, opts) {
     opts = opts || {};
@@ -233,7 +236,17 @@
         openLinkModal(selectionText(), insertHtml);
       }
     }));
-    toolbar.appendChild(button('＋Var', 'Insert a reusable value (fee, URL, phone…)', function () {
+    toolbar.appendChild(button('＋Var', opts.pickVariable
+      ? 'Make the selected words a variable, or insert one (fee, link, phone…)'
+      : 'Insert a reusable value (fee, URL, phone…)', function () {
+      // A page can bring its own picker (the Content Studio's finds or makes
+      // a variable from the selected words). It hands back the markup to put
+      // where the selection was.
+      if (opts.pickVariable) {
+        rememberSelection();
+        opts.pickVariable(selectionText(), insertHtml);
+        return;
+      }
       openVariablePicker(function (v) {
         // Through editableHtml, so the new reference is a chip like the rest
         // from the moment it lands: highlighted, dotted while unverified,

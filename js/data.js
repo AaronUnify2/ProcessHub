@@ -79,9 +79,13 @@
     return refreshSpans(toChips(html), 'edit');
   }
 
-  /** The form that gets stored: values synced, editor scaffolding removed. */
+  /**
+   * The form that gets stored: values synced, editor scaffolding removed.
+   * The browser sometimes leaves an empty style="" on a chip or link it has
+   * edited around; it means nothing, so it is not kept.
+   */
   function canonicalHtml(html) {
-    return refreshSpans(toChips(html), 'canonical');
+    return refreshSpans(toChips(html), 'canonical').replace(/ style=""/g, '');
   }
 
   function toChips(html) {
